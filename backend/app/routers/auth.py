@@ -1,15 +1,37 @@
-from fastapi import APIRouter, HTTPException, Response, status
+import time
+from collections import defaultdict
+
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import select
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.models import User, UserRole
 from app.schemas import LoginRequest, MessageOut, RegisterRequest, UserOut
-from app.security import create_access_token, hash_password, verify_password
+from app.security import create_access_token, dummy_verify, hash_password, verify_password
 
 settings = get_settings()
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# Minimal in-memory brute-force guard: per (client IP, email), only failed
+# attempts count, and any success clears the slate. Resets on restart and is
+# per-process — replace with a shared store if this ever runs multi-worker.
+_FAILED_WINDOW_SECONDS = 300
+_MAX_FAILED_ATTEMPTS = 5
+_failed_logins: defaultdict[str, list[float]] = defaultdict(list)
+
+
+def _throttle_key(request: Request, email: str) -> str:
+    client_ip = request.client.host if request.client else "unknown"
+    return f"{client_ip}:{email}"
+
+
+def _is_throttled(key: str) -> bool:
+    now = time.monotonic()
+    attempts = _failed_logins[key]
+    attempts[:] = [t for t in attempts if now - t < _FAILED_WINDOW_SECONDS]
+    return len(attempts) >= _MAX_FAILED_ATTEMPTS
 
 
 def _set_auth_cookie(response: Response, token: str) -> None:
@@ -45,20 +67,38 @@ def register(payload: RegisterRequest, response: Response, db: DbSession) -> Use
 
 
 @router.post("/login", response_model=UserOut)
-def login(payload: LoginRequest, response: Response, db: DbSession) -> User:
-    user = db.scalar(select(User).where(User.email == payload.email.lower()))
+def login(payload: LoginRequest, request: Request, response: Response, db: DbSession) -> User:
+    email = payload.email.lower()
+    key = _throttle_key(request, email)
+    if _is_throttled(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Try again in a few minutes.",
+        )
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        dummy_verify()
     if user is None or not verify_password(payload.password, user.hashed_password):
+        _failed_logins[key].append(time.monotonic())
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated")
 
+    _failed_logins.pop(key, None)
     _set_auth_cookie(response, create_access_token(user.id))
     return user
 
 
 @router.post("/logout", response_model=MessageOut)
 def logout(response: Response) -> MessageOut:
-    response.delete_cookie(key=settings.cookie_name, path="/")
+    response.delete_cookie(
+        key=settings.cookie_name,
+        path="/",
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
     return MessageOut(message="Logged out")
 
 
