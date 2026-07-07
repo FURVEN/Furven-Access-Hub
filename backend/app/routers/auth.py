@@ -1,3 +1,4 @@
+import logging
 import time
 from collections import defaultdict
 
@@ -9,6 +10,8 @@ from app.deps import CurrentUser, DbSession
 from app.models import User, UserRole
 from app.schemas import LoginRequest, MessageOut, RegisterRequest, UserOut
 from app.security import create_access_token, dummy_verify, hash_password, verify_password
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
@@ -61,6 +64,7 @@ def register(payload: RegisterRequest, response: Response, db: DbSession) -> Use
     db.add(user)
     db.commit()
     db.refresh(user)
+    logger.info("New account registered: %s (id=%s)", user.email, user.id)
 
     _set_auth_cookie(response, create_access_token(user.id))
     return user
@@ -69,8 +73,10 @@ def register(payload: RegisterRequest, response: Response, db: DbSession) -> Use
 @router.post("/login", response_model=UserOut)
 def login(payload: LoginRequest, request: Request, response: Response, db: DbSession) -> User:
     email = payload.email.lower()
+    client_ip = request.client.host if request.client else "unknown"
     key = _throttle_key(request, email)
     if _is_throttled(key):
+        logger.warning("Login throttled: email=%s ip=%s", email, client_ip)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many failed login attempts. Try again in a few minutes.",
@@ -81,11 +87,14 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
         dummy_verify()
     if user is None or not verify_password(payload.password, user.hashed_password):
         _failed_logins[key].append(time.monotonic())
+        logger.warning("Failed login attempt: email=%s ip=%s", email, client_ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     if not user.is_active:
+        logger.warning("Login rejected for deactivated account: email=%s ip=%s", email, client_ip)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated")
 
     _failed_logins.pop(key, None)
+    logger.info("Login: email=%s role=%s", user.email, user.role.value)
     _set_auth_cookie(response, create_access_token(user.id))
     return user
 
