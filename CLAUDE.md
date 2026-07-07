@@ -2,10 +2,29 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Repository status
+## Overview
 
-This repository is currently empty aside from a placeholder `README.md`. There is no source code, build system, package manifest, linter, or test suite yet. There are no commands to run because nothing has been scaffolded.
+License-gated access hub: FastAPI backend (SQLite + SQLAlchemy 2.x, JWT in httpOnly cookie) and React/Vite/TypeScript frontend. Users can only open services they hold an ACTIVE, unexpired license for; admins grant/revoke licenses.
 
-When a project is added to this repository, update this file with:
-- Build, lint, and test commands (including how to run a single test)
-- The high-level architecture once there is code to describe
+## Commands
+
+Backend (from `backend/`):
+- `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` — setup
+- `.venv/bin/uvicorn app.main:app --reload --port 8000` — run dev server (tables + seed data auto-created on startup)
+
+Frontend (from `frontend/`):
+- `npm install` — setup
+- `npm run dev` — dev server on :5173 (proxies `/api` to :8000)
+- `npm run build` — typecheck (`tsc -b`) + production build; this is the lint/typecheck gate
+
+Full stack: `docker compose up --build` (frontend :5173, backend :8000).
+
+There is no test suite yet.
+
+## Architecture
+
+- Auth flow: `POST /api/auth/login` sets the `furven_access_token` httpOnly cookie; `app/deps.py` (`get_current_user`, `require_admin`) validates it on protected routes. The frontend never reads the token — the Vite proxy keeps API calls same-origin.
+- License gate: `License.is_currently_active()` in `backend/app/models.py` is the single source of truth (status must be ACTIVE and `expires_at` not past). Both `/api/access/check/{code}` and `/api/me/services` rely on it. Frontend service pages call the access-check endpoint before rendering.
+- One license row per (user, service): granting again reactivates the existing row (see `routers/admin.py`).
+- Seed data lives in `backend/app/seed.py` (idempotent, runs in the FastAPI lifespan). Demo accounts: admin@example.com/admin1234, user@example.com/user1234 (Receipt OCR only).
+- Frontend route → service mapping is declared in `frontend/src/App.tsx`; API types and client are in `frontend/src/api.ts`.
