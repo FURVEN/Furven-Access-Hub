@@ -74,6 +74,17 @@ npm run dev
 
 The database schema and seed data are created automatically on first startup.
 
+## Running tests
+
+Backend tests (pytest + FastAPI TestClient, run against a throwaway SQLite database):
+
+```bash
+cd backend
+.venv/bin/python -m pytest
+```
+
+Covers login success/failure, admin-only API protection, the license gate for every seeded service, and revoked/expired license denial.
+
 ## Test accounts
 
 | Account | Email               | Password    | Access                     |
@@ -117,6 +128,7 @@ backend/
     deps.py        # get_current_user / require_admin dependencies
     seed.py        # idempotent seed data
     routers/       # auth, me, admin, access
+  tests/           # pytest suite (auth, admin authorization, license gate)
 frontend/
   src/
     api.ts         # typed fetch client

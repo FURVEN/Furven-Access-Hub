@@ -8,3 +8,7 @@ bcrypt==4.0.1
 PyJWT==2.10.1
 python-multipart==0.0.20
 email-validator==2.2.0
+
+# Test dependencies
+pytest==8.3.4
+httpx==0.28.1

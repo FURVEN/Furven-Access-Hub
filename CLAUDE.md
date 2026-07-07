@@ -19,7 +19,7 @@ Frontend (from `frontend/`):
 
 Full stack: `docker compose up --build` (frontend :5173, backend :8000).
 
-There is no test suite yet.
+Backend tests (from `backend/`): `.venv/bin/python -m pytest` — pytest + TestClient against a throwaway SQLite file (`tests/conftest.py` sets `DATABASE_URL` before app import; each test gets a fresh seeded schema). Run a single test with `.venv/bin/python -m pytest tests/test_access.py::test_expired_license_denies_access`.
 
 ## Architecture
 
