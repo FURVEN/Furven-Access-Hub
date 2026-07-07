@@ -246,6 +246,8 @@ The suite runs FastAPI's `TestClient` against a throwaway SQLite file (the dev d
 
 Manual verification also included a Playwright browser run of the full UI flow (login → dashboard → gated pages → admin grant/revoke → re-check) and a `tsc -b && vite build` typecheck gate for the frontend.
 
+The backend-enforced authorization scenarios (unauthenticated access, admin-only APIs, revoked/expired/inactive-service denial, cross-user license isolation, logout) are documented in [docs/SECURITY_NOTES.md](docs/SECURITY_NOTES.md).
+
 ## Screenshots
 
 <!-- TODO: add screenshots
