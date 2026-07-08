@@ -274,6 +274,8 @@ cd frontend && npm run build
 
 A scripted 5-minute walkthrough — seeded user sees only Receipt OCR, a deep link to RPA Monitor is denied, the admin grants access and the same URL loads, then a revoke locks it again with a distinct reason — lives in [DEMO_SCENARIO.md](DEMO_SCENARIO.md), with expected results for every step.
 
+New to web development? A beginner-friendly Korean walkthrough of the whole system — analogies, diagrams, and a file-by-file reading path — is in [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md).
+
 ## Current limitations
 
 Stated plainly, because this is an MVP:
