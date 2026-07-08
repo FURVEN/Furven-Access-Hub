@@ -9,7 +9,7 @@ License-gated access hub: FastAPI backend (SQLite + SQLAlchemy 2.x, JWT in httpO
 ## Commands
 
 Backend (from `backend/`):
-- `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` — setup
+- `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt` — setup (runtime + test deps; `requirements.txt` alone is runtime-only, used by the Docker image)
 - `.venv/bin/uvicorn app.main:app --reload --port 8000` — run dev server (tables + seed data auto-created on startup)
 
 Frontend (from `frontend/`):
@@ -28,3 +28,5 @@ Backend tests (from `backend/`): `.venv/bin/python -m pytest` — pytest + TestC
 - One license row per (user, service): granting again reactivates the existing row (see `routers/admin.py`).
 - Seed data lives in `backend/app/seed.py` (idempotent, runs in the FastAPI lifespan). Demo accounts: admin@example.com/REDACTED_LEGACY_DEMO_PASSWORD, user@example.com/REDACTED_LEGACY_DEMO_PASSWORD (Receipt OCR only).
 - Frontend route → service mapping is declared in `frontend/src/App.tsx`; API types and client are in `frontend/src/api.ts`.
+- API responses serialize datetimes as UTC with a `Z` suffix via `UTCDateTime` in `backend/app/schemas.py` (SQLite returns naive datetimes that are actually UTC).
+- CI (`.github/workflows/ci.yml`) runs backend pytest and the frontend build on every push/PR.

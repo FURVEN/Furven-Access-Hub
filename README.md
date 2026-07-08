@@ -1,5 +1,7 @@
 # Furven Access Hub
 
+[![CI](https://github.com/FURVEN/Furven-Access-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/FURVEN/Furven-Access-Hub/actions/workflows/ci.yml)
+
 **A lightweight authentication, authorization, and license hub for small AI/RPA automation services.**
 
 > **Portfolio MVP** — this project is deliberately small and honest about it. It is the access-control foundation for a planned family of personal automation tools (receipt OCR, RPA monitoring, prompt generation): the login, the roles, and the per-user service licenses are real and tested; the services behind the gate are placeholders until those tools are built. It is not production-ready (see [Current limitations](#current-limitations)).
@@ -254,8 +256,11 @@ The SQLite file lives in a named volume (`backend-data`), so data survives resta
 
 ```bash
 cd backend
-.venv/bin/python -m pytest        # 16 tests, ~18s
+pip install -r requirements-dev.txt   # runtime deps + pytest/httpx
+.venv/bin/python -m pytest            # 16 tests, ~18s
 ```
+
+The same suite and the frontend build run in GitHub Actions on every push and pull request (`.github/workflows/ci.yml`).
 
 The suite runs FastAPI's `TestClient` against a throwaway SQLite file (the dev database is never touched) with a freshly seeded schema per test. It covers: login success (admin/user) and failure, current-user retrieval and its unauthenticated 401, admin-only enforcement on all five admin endpoints, admin read access, the license gate for every seeded service, unknown-service denial, revoked and expired license denial, and the grant/revoke flows end to end.
 

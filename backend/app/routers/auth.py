@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 # per-process — replace with a shared store if this ever runs multi-worker.
 _FAILED_WINDOW_SECONDS = 300
 _MAX_FAILED_ATTEMPTS = 5
+# Sweep fully-expired keys once the map grows past this, so an attacker
+# rotating IPs/emails cannot grow it without bound.
+_SWEEP_THRESHOLD = 10_000
 _failed_logins: defaultdict[str, list[float]] = defaultdict(list)
 
 
@@ -31,10 +34,28 @@ def _throttle_key(request: Request, email: str) -> str:
 
 
 def _is_throttled(key: str) -> bool:
+    attempts = _failed_logins.get(key)
+    if not attempts:
+        return False
     now = time.monotonic()
-    attempts = _failed_logins[key]
     attempts[:] = [t for t in attempts if now - t < _FAILED_WINDOW_SECONDS]
+    if not attempts:
+        del _failed_logins[key]
+        return False
     return len(attempts) >= _MAX_FAILED_ATTEMPTS
+
+
+def _record_failure(key: str) -> None:
+    now = time.monotonic()
+    if len(_failed_logins) >= _SWEEP_THRESHOLD:
+        expired = [
+            k
+            for k, ts in _failed_logins.items()
+            if all(now - t >= _FAILED_WINDOW_SECONDS for t in ts)
+        ]
+        for k in expired:
+            del _failed_logins[k]
+    _failed_logins[key].append(now)
 
 
 def _set_auth_cookie(response: Response, token: str) -> None:
@@ -86,7 +107,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
     if user is None:
         dummy_verify()
     if user is None or not verify_password(payload.password, user.hashed_password):
-        _failed_logins[key].append(time.monotonic())
+        _record_failure(key)
         logger.warning("Failed login attempt: email=%s ip=%s", email, client_ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     if not user.is_active:
