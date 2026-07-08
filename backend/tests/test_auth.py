@@ -19,6 +19,19 @@ def test_user_login_success(client):
     assert "furven_access_token" in res.cookies
 
 
+def test_get_current_user_success(user_client):
+    res = user_client.get("/api/auth/me")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["email"] == USER["email"]
+    assert body["role"] == "USER"
+
+
+def test_unauthenticated_current_user_fails(client):
+    res = client.get("/api/auth/me")
+    assert res.status_code == 401
+
+
 def test_invalid_login_fails(client):
     res = client.post(
         "/api/auth/login",

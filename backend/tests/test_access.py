@@ -28,6 +28,17 @@ def test_user_cannot_access_prompt_generator(user_client):
     assert res.json()["allowed"] is False
 
 
+def test_unknown_service_returns_clear_denial(user_client):
+    res = user_client.get("/api/access/check/NO_SUCH_SERVICE")
+    assert res.status_code == 200
+    body = res.json()
+    assert body == {
+        "service_code": "NO_SUCH_SERVICE",
+        "allowed": False,
+        "reason": "Service not found",
+    }
+
+
 def test_revoked_license_denies_access(admin_client):
     users, services = get_ids(admin_client)
     grant = admin_client.post(

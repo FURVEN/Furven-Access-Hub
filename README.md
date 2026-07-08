@@ -228,7 +228,7 @@ The SQLite file lives in a named volume (`backend-data`), so data survives conta
 
 ```bash
 cd backend
-.venv/bin/python -m pytest        # 12 tests, ~12s
+.venv/bin/python -m pytest        # 16 tests, ~18s
 ```
 
 The suite runs FastAPI's `TestClient` against a throwaway SQLite file (the dev database is never touched) with a freshly seeded schema per test.
@@ -237,11 +237,11 @@ The suite runs FastAPI's `TestClient` against a throwaway SQLite file (the dev d
 
 | Area | Scenario |
 | --- | --- |
-| Auth | Admin login succeeds with cookie set; user login succeeds; wrong password and unknown email both fail with 401 and no cookie |
-| License gate | User's service list contains exactly Receipt OCR; access check allows `RECEIPT_OCR` and denies `RPA_MONITOR` / `PROMPT_GENERATOR` with a reason |
+| Auth | Admin login succeeds with cookie set; user login succeeds; wrong password and unknown email both fail with 401 and no cookie; `/api/auth/me` returns the session user and fails with 401 when unauthenticated |
+| License gate | User's service list contains exactly Receipt OCR; access check allows `RECEIPT_OCR` and denies `RPA_MONITOR` / `PROMPT_GENERATOR` with a reason; an unknown service code returns a clear "Service not found" denial |
 | Revocation | Admin grants then revokes → user is denied with "License has been revoked" |
 | Expiry | A license with `expires_at` in the past is denied ("License is expired") and excluded from the service list, even though its status is still `ACTIVE` |
-| Admin authorization | A normal user gets 403 on all five admin endpoints |
+| Admin authorization | A normal user gets 403 on all five admin endpoints; an admin can read users, services, and licenses |
 | Admin flows | Grant takes effect for the user immediately; revoking the seeded license immediately empties the user's dashboard |
 
 Manual verification also included a Playwright browser run of the full UI flow (login → dashboard → gated pages → admin grant/revoke → re-check) and a `tsc -b && vite build` typecheck gate for the frontend.

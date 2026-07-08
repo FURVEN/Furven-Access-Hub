@@ -116,4 +116,4 @@ Logout, sign in as `user@example.com` one more time, and navigate to http://loca
 
 - Every allow/deny decision in this demo was made by the backend (`/api/access/check/{code}`); the frontend only renders the result — hiding cards is UX, the gate is the API.
 - Licenses with a past `expires_at` are denied the same way with reason *"License is expired"*, even while their status is still `ACTIVE` (no background job needed).
-- The 12-test pytest suite (`cd backend && python -m pytest`) covers exactly the flows shown in this demo.
+- The 16-test pytest suite (`cd backend && python -m pytest`) covers exactly the flows shown in this demo.

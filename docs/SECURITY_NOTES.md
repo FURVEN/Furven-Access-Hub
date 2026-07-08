@@ -58,7 +58,7 @@ browser is never trusted to make an authorization decision.
 ## How to re-verify
 
 ```bash
-cd backend && .venv/bin/python -m pytest        # 12 tests cover the auth/admin/license paths
+cd backend && .venv/bin/python -m pytest        # 16 tests cover the auth/admin/license paths
 ```
 
 The pytest suite asserts scenarios 1–3, 5, 7, 8, and the grant/revoke flows.
