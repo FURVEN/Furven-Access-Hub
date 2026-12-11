@@ -6,10 +6,15 @@ gets a freshly created and seeded schema.
 """
 
 import os
+import secrets
 import tempfile
 
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="furven-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_DIR}/test.db"
+
+os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
+os.environ["SEED_ADMIN_PASSWORD"] = secrets.token_urlsafe(24)
+os.environ["SEED_USER_PASSWORD"] = secrets.token_urlsafe(24)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -18,8 +23,8 @@ from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers.auth import _failed_logins  # noqa: E402
 
-ADMIN = {"email": "admin@example.com", "password": "REDACTED_LEGACY_DEMO_PASSWORD"}
-USER = {"email": "user@example.com", "password": "REDACTED_LEGACY_DEMO_PASSWORD"}
+ADMIN = {"email": "admin@example.com", "password": os.environ["SEED_ADMIN_PASSWORD"]}
+USER = {"email": "user@example.com", "password": os.environ["SEED_USER_PASSWORD"]}
 
 
 @pytest.fixture()

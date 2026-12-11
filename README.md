@@ -46,8 +46,8 @@ Furven Access Hub centralizes that concern: **one login, one user store, and a p
 - **License-based access control** — a user can open a service only with an `ACTIVE`, unexpired license; `REVOKED` and expired licenses are denied with an explicit reason.
 - **User dashboard** — profile, cards for accessible services, license history, and a clear empty state.
 - **Admin dashboard** — user list, service list, license table with live status, and grant/revoke controls (re-granting reactivates the existing license instead of duplicating it).
-- **Auth hardening** — login rate limiting (per IP + email), timing-safe handling of unknown emails, and a startup warning when the JWT secret is a known development default.
-- **Seeded demo data** — services and demo accounts are created automatically on first run, so the project is explorable in under a minute.
+- **Auth hardening** — login rate limiting (per IP + email), timing-safe handling of unknown emails, and startup validation requiring an explicit strong JWT secret.
+- **Seeded demo data** — services are seeded automatically; demo accounts require explicit passwords, so the project is explorable in under a minute.
 
 ## Architecture overview
 
@@ -204,7 +204,7 @@ npm run dev
 
 Open http://localhost:5173. Tables and seed data are created automatically on first backend startup — no migration step needed for the MVP.
 
-Optional: copy `.env.example` to `backend/.env` to override the database path, JWT secret, cookie security, or CORS origins.
+Before starting, copy `.env.example` to `backend/.env` (local backend) or root `.env` (Docker Compose). Generate `JWT_SECRET` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Supply optional unique `SEED_ADMIN_PASSWORD` / `SEED_USER_PASSWORD` (12–72 characters), if demo accounts are needed. Never commit `.env`.
 
 ## Docker setup
 
@@ -215,14 +215,16 @@ docker compose up --build
 - Frontend: http://localhost:5173
 - Backend + Swagger: http://localhost:8000/docs
 
-The SQLite file lives in a named volume (`backend-data`), so data survives container restarts. Set a real secret via `JWT_SECRET=... docker compose up --build` (a known dev default triggers a startup warning).
+The SQLite file lives in a named volume (`backend-data`), so data survives container restarts. Set a unique random `JWT_SECRET` in the root `.env` or shell before `docker compose up --build`; missing or short values prevent startup.
 
 ## Test accounts
 
+Configure the environment before the first start. Existing databases created by older releases are not automatically modified; rotate the historical demo-account passwords or remove unused demo accounts, and rotate the JWT signing key before deploying. Use a fresh database for local demos only.
+
 | Account | Email               | Password    | Access                    |
 | ------- | ------------------- | ----------- | ------------------------- |
-| Admin   | `admin@example.com` | `REDACTED_LEGACY_DEMO_PASSWORD` | Admin dashboard, all APIs |
-| User    | `user@example.com`  | `REDACTED_LEGACY_DEMO_PASSWORD`  | Receipt OCR only          |
+| Admin   | `admin@example.com` | `<SEED_ADMIN_PASSWORD>` | Admin dashboard, all APIs |
+| User    | `user@example.com`  | `<SEED_USER_PASSWORD>`  | Receipt OCR only          |
 
 ## Tests
 

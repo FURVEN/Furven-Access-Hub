@@ -15,20 +15,11 @@ logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 
 
-# Development fallbacks shipped in config.py / .env.example / docker-compose.yml.
-_DEV_JWT_SECRETS = {"REDACTED_LEGACY_JWT", "REDACTED_LEGACY_JWT"}
-
-
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    if settings.jwt_secret in _DEV_JWT_SECRETS:
-        logging.getLogger(__name__).warning(
-            "JWT_SECRET is a known development default. Anyone can forge login "
-            "tokens with it - set a strong, unique JWT_SECRET before deploying."
-        )
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
-        seed(db)
+        seed(db, settings)
     yield
 
 

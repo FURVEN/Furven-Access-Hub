@@ -26,5 +26,5 @@ Backend tests (from `backend/`): `.venv/bin/python -m pytest` — pytest + TestC
 - Auth flow: `POST /api/auth/login` sets the `furven_access_token` httpOnly cookie; `app/deps.py` (`get_current_user`, `require_admin`) validates it on protected routes. The frontend never reads the token — the Vite proxy keeps API calls same-origin.
 - License gate: `License.is_currently_active()` in `backend/app/models.py` is the single source of truth (status must be ACTIVE and `expires_at` not past). Both `/api/access/check/{code}` and `/api/me/services` rely on it. Frontend service pages call the access-check endpoint before rendering.
 - One license row per (user, service): granting again reactivates the existing row (see `routers/admin.py`).
-- Seed data lives in `backend/app/seed.py` (idempotent, runs in the FastAPI lifespan). Demo accounts: admin@example.com/REDACTED_LEGACY_DEMO_PASSWORD, user@example.com/REDACTED_LEGACY_DEMO_PASSWORD (Receipt OCR only).
+- Seed data lives in `backend/app/seed.py` (idempotent, runs in the FastAPI lifespan). Demo accounts: admin@example.com and user@example.com (passwords supplied explicitly via environment variables) (Receipt OCR only).
 - Frontend route → service mapping is declared in `frontend/src/App.tsx`; API types and client are in `frontend/src/api.ts`.

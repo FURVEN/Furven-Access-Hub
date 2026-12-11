@@ -2,12 +2,12 @@
 
 A scripted walkthrough that shows the core value of the project: **license-based access control that takes effect immediately, enforced by the backend**. Every step below was the basis of the project's E2E verification, so it works as written against a fresh database.
 
-**Demo accounts** (seeded automatically on first run):
+**Demo accounts** (seeded only when the corresponding password is explicitly configured):
 
 | Account | Email               | Password    |
 | ------- | ------------------- | ----------- |
-| Admin   | `admin@example.com` | `REDACTED_LEGACY_DEMO_PASSWORD` |
-| User    | `user@example.com`  | `REDACTED_LEGACY_DEMO_PASSWORD`  |
+| Admin   | `admin@example.com` | `<SEED_ADMIN_PASSWORD>` |
+| User    | `user@example.com`  | `<SEED_USER_PASSWORD>`  |
 
 > Tip: if you have run the demo before and want the original seed state back (user has *only* Receipt OCR), delete the SQLite database (`backend/furven.db`, or `docker compose down -v` for Docker) and restart the backend.
 
@@ -30,13 +30,13 @@ cd frontend && npm run dev
 
 Then open **http://localhost:5173**.
 
-**Expected result:** the login page loads. The backend log shows the seed messages (services + demo accounts created) and — deliberately — a warning that the JWT secret is a development default. Swagger docs are available at http://localhost:8000/docs if you want to show the API surface.
+**Expected result:** the login page loads. The backend log shows the seed messages (services + demo accounts created) when demo passwords are configured. Missing or short JWT secrets prevent startup. Swagger docs are available at http://localhost:8000/docs if you want to show the API surface.
 
 ---
 
 ## Step 2 — Log in as the normal user
 
-On the login page, sign in with `user@example.com` / `REDACTED_LEGACY_DEMO_PASSWORD`.
+On the login page, sign in with `user@example.com` / `<SEED_USER_PASSWORD>`.
 
 **Expected result:** you land on the **Dashboard**. It shows the user's profile (name, email, a `USER` role badge) and — the key point — the **My services** section contains exactly **one card: Receipt OCR**. RPA Monitor and Prompt Generator do not appear at all. The "My licenses" table shows a single `ACTIVE` Receipt OCR license. There is no "Admin" link in the navigation bar.
 
@@ -64,7 +64,7 @@ Navigate directly to **http://localhost:5173/apps/rpa-monitor** (type the URL �
 
 ## Step 5 — Log in as the admin
 
-Click **Logout** in the navigation bar, then sign in with `admin@example.com` / `REDACTED_LEGACY_DEMO_PASSWORD`.
+Click **Logout** in the navigation bar, then sign in with `admin@example.com` / `<SEED_ADMIN_PASSWORD>`.
 
 **Expected result:** the dashboard now shows an `ADMIN` role badge and the navigation bar has an extra **Admin** link. (The admin has no service cards — roles and licenses are independent.)
 
@@ -82,7 +82,7 @@ Open the **Admin** page. In **Grant a license**, select user `user@example.com (
 
 ## Step 7 — Log back in as the user
 
-Logout, then sign in again with `user@example.com` / `REDACTED_LEGACY_DEMO_PASSWORD`.
+Logout, then sign in again with `user@example.com` / `<SEED_USER_PASSWORD>`.
 
 **Expected result:** the dashboard now shows **two** service cards: Receipt OCR **and RPA Monitor**. No backend restart, no cache clearing — the grant took effect immediately because access is evaluated per request.
 
